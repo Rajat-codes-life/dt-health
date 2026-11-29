@@ -1,0 +1,6 @@
+.secret_key
+twin.db
+uploads/
+__pycache__/
+*.pyc
+.pytest_cache/

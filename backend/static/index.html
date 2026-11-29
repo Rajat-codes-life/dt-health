@@ -3,25 +3,95 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ward monitor · Digital Twin</title>
+<meta name="description" content="Digital Twin for Predictive Healthcare — role-based clinical monitoring dashboard">
+<title>Digital Twin · Predictive Healthcare</title>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
-:root{--bg:#eef2f3;--panel:#fff;--ink:#10282d;--mute:#5d7378;--line:#d5dee0;--ok:#1f7a6b;--warn:#b87a12;--crit:#c2362b;--acc:#2f5d8a;
---okbg:#e3f2ef;--warnbg:#fbf1dc;--critbg:#fbe5e2}
+/* ── Design tokens ── */
+:root{
+  --bg:#eef2f3;--panel:#fff;--ink:#10282d;--mute:#5d7378;--line:#d5dee0;
+  --ok:#1f7a6b;--warn:#b87a12;--crit:#c2362b;--acc:#2f5d8a;
+  --okbg:#e3f2ef;--warnbg:#fbf1dc;--critbg:#fbe5e2;
+  --admbg:#f0f4ff;--admline:#c5d0f0;
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif}
+
+/* ── Header ── */
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:var(--ink);color:#fff}
 header h1{margin:0;font-size:18px;font-weight:700}
-#who{margin-left:14px;font-size:14px}#who button{margin-left:8px;background:none;border:1px solid #fff;color:#fff;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer}
-#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:10}
-#login form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;width:320px}
-#login h2{font-size:20px}#login label{display:block;margin:10px 0 4px}#login input{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;font:inherit}
-#login .err{color:var(--crit);min-height:22px;margin-top:8px}
+#who{margin-left:14px;font-size:14px}
+#who button{margin-left:8px;background:none;border:1px solid #fff;color:#fff;border-radius:4px;padding:2px 8px;font:inherit;cursor:pointer}
+#who button:focus-visible{outline:3px solid #fff}
+
+/* ── Disclaimer banner ── */
+#disclaimer{display:none;background:var(--warnbg);border-bottom:3px solid var(--warn);
+  color:#7a4f00;padding:10px 24px;font-size:14px;text-align:center}
+#disclaimer strong{font-weight:700}
+
+/* ── Live status ── */
 #status{font-size:14px;display:flex;gap:8px;align-items:center}
 #status i{width:10px;height:10px;border-radius:50%;background:#888;display:inline-block}
 #status.on i{background:#4fd1a5}#status.off i{background:#ff7a6b}
-main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 24px;max-width:1300px;margin:0 auto}
+
+/* ── Login modal ── */
+#login{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:10}
+#login form{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:24px;width:320px}
+#login h2{font-size:20px;margin:0 0 12px}
+#login label{display:block;margin:10px 0 4px}
+#login input{width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;font:inherit}
+#login input:focus{outline:2px solid var(--acc);outline-offset:1px}
+#login .err{color:var(--crit);min-height:22px;margin-top:8px;font-size:14px}
+
+/* ── Generic panels / layout ── */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:16px}
+.container{max-width:1100px;margin:0 auto;padding:20px 24px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chartbox{height:230px;position:relative}
+.empty{color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
+.top h2{font-size:24px;margin:0}.top p{margin:2px 0 0;color:var(--mute)}
+.trend{padding:4px 12px;border-radius:14px;font-weight:700;font-size:14px;background:var(--okbg);color:var(--ok)}
+.trend.rising{background:var(--critbg);color:var(--crit)}.trend.stable{background:#e8eef0;color:var(--mute)}
+
+/* ── Vitals grid ── */
+.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.v{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--okbg)}
+.v.bad{background:var(--critbg);border-color:var(--crit)}
+.v small{color:var(--mute);display:block}.v strong{font-size:28px}.v span{color:var(--mute);margin-left:4px}
+
+/* ── Alerts ── */
+ul.alerts{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+ul.alerts li{padding:8px 10px;border-radius:6px;margin-bottom:6px;background:var(--warnbg);display:flex;justify-content:space-between;gap:10px}
+ul.alerts li.critical{background:var(--critbg)}ul.alerts small{color:var(--mute);white-space:nowrap}
+
+/* ── Explanation bars ── */
+.ex{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;margin:5px 0;font-size:15px}
+.ex .track{position:relative;height:16px;background:#eef2f3;border-radius:3px}
+.ex .track i{position:absolute;top:0;bottom:0;border-radius:3px}
+.ex .track::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute)}
+.ex output{text-align:right;font-weight:700}
+.ex.up i{background:var(--crit)}.ex.down i{background:var(--ok)}
+
+/* ── What-if sliders ── */
+.sl{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;margin:6px 0}
+.sl output{text-align:right;font-weight:700}
+input[type=range]{width:100%;accent-color:var(--acc)}
+#res{margin-top:12px;font-size:18px}#res .big{font-size:30px;font-weight:700}
+
+/* ── Buttons ── */
+button.run{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
+button.run:focus-visible{outline:3px solid var(--ink)}
+button.run:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.btn-sm:focus-visible{outline:3px solid var(--ink)}
+.btn-sm.ok{background:var(--ok)}
+
+/* ── Doctor portal layout ── */
+#drPortal{display:none}
+.dr-layout{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 24px;max-width:1300px;margin:0 auto}
 .beds{display:flex;flex-direction:column;gap:8px}
 .bed{all:unset;cursor:pointer;display:block;background:var(--panel);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:6px;padding:10px 12px}
 .bed.warn{border-left-color:var(--warn)}.bed.crit{border-left-color:var(--crit)}
@@ -33,133 +103,807 @@ main{display:grid;grid-template-columns:300px 1fr;gap:20px;padding:20px 24px;max
 .bar{height:6px;background:#e4ebed;border-radius:3px;margin-top:6px;overflow:hidden}
 .bar span{display:block;height:100%;background:var(--ok);transition:width .6s}
 .warn .bar span{background:var(--warn)}.crit .bar span{background:var(--crit)}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:16px}
-h2{margin:0 0 10px;font-size:16px}
-.top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:8px}
-.top h2{font-size:24px;margin:0}.top p{margin:2px 0 0;color:var(--mute)}
-.trend{padding:4px 12px;border-radius:14px;font-weight:700;font-size:14px;background:var(--okbg);color:var(--ok)}
-.trend.rising{background:var(--critbg);color:var(--crit)}.trend.stable{background:#e8eef0;color:var(--mute)}
-.vitals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.v{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--okbg)}
-.v.bad{background:var(--critbg);border-color:var(--crit)}
-.v small{color:var(--mute);display:block}.v strong{font-size:28px}.v span{color:var(--mute);margin-left:4px}
-.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.chartbox{height:230px;position:relative}
-ul.alerts{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
-ul.alerts li{padding:8px 10px;border-radius:6px;margin-bottom:6px;background:var(--warnbg);display:flex;justify-content:space-between;gap:10px}
-ul.alerts li.critical{background:var(--critbg)}ul.alerts small{color:var(--mute);white-space:nowrap}
-.empty{color:var(--mute)}
-.sl{display:grid;grid-template-columns:110px 1fr 56px;gap:10px;align-items:center;margin:6px 0}
-.sl output{text-align:right;font-weight:700}
-input[type=range]{width:100%;accent-color:var(--acc)}
-button.run{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin-top:8px}
-button.run:focus-visible{outline:3px solid var(--ink)}
-#res{margin-top:12px;font-size:18px}#res .big{font-size:30px;font-weight:700}
-@media(max-width:860px){main{grid-template-columns:1fr;padding:12px}.cols{grid-template-columns:1fr}}
+
+/* ── Admin portal ── */
+#adPortal{display:none}
+.admin-grid{display:grid;gap:20px}
+table.dt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+table.dt th,table.dt td{padding:8px 12px;border:1px solid var(--line);text-align:left}
+table.dt th{background:var(--admbg);font-weight:700}
+table.dt tr:nth-child(even) td{background:#f8fafb}
+.form-row{margin:10px 0}
+.form-row label{display:block;margin-bottom:4px;font-size:14px;font-weight:700}
+.form-row input,.form-row select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.form-row input:focus,.form-row select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.form-msg{font-size:14px;margin-top:6px;min-height:20px}
+.form-msg.ok{color:var(--ok)}.form-msg.err{color:var(--crit)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}
+.badge.admin{background:#e8eef8;color:#2f5d8a}
+.badge.doctor{background:#e3f2ef;color:#1f7a6b}
+.badge.patient{background:#fbf1dc;color:#b87a12}
+
+/* ── Reports ── */
+.report-item{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;font-size:14px;gap:8px}
+.report-item .rname{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtype-badge{padding:2px 8px;border-radius:10px;background:var(--okbg);color:var(--ok);font-size:12px;white-space:nowrap}
+.upload-msg{font-size:14px;margin-top:6px;min-height:20px}
+.upload-msg.ok{color:var(--ok)}.upload-msg.err{color:var(--crit)}
+
+/* ── Patient portal ── */
+#patPortal{display:none}
+
+/* ── Responsive ── */
+@media(max-width:860px){
+  .dr-layout{grid-template-columns:1fr;padding:12px}
+  .cols{grid-template-columns:1fr}
+  .container{padding:12px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.ex{display:grid;grid-template-columns:150px 1fr 60px;gap:10px;align-items:center;margin:5px 0;font-size:15px}
-.ex .track{position:relative;height:16px;background:#eef2f3;border-radius:3px}
-.ex .track i{position:absolute;top:0;bottom:0;border-radius:3px}
-.ex .track::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--mute)}
-.ex output{text-align:right;font-weight:700}
-.ex.up i{background:var(--crit)}.ex.down i{background:var(--ok)}
 </style>
 </head>
 <body>
-<header><h1>Ward monitor · Digital Twin</h1><div style="display:flex;align-items:center"><div id="status" class="off"><i></i><span>Connecting…</span></div><span id="who"></span></div></header>
-<div id="login"><form id="lf"><h2>Sign in to the ward monitor</h2><label for="u">Username</label><input id="u" autocomplete="username" required><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button class="run" style="width:100%">Sign in</button><div class="err" id="lerr" role="alert"></div></form></div>
-<main>
-  <nav class="beds" id="beds" aria-label="Patients"></nav>
+
+<header>
+  <h1>Digital Twin · Predictive Healthcare</h1>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div id="status" class="off" role="status" aria-live="polite">
+      <i aria-hidden="true"></i><span>Connecting…</span>
+    </div>
+    <span id="who"></span>
+  </div>
+</header>
+
+<!-- Disclaimer: shown after login for every role (WCAG AA colour contrast) -->
+<div id="disclaimer" role="note" aria-live="polite">
+  ⚠️ <strong>Risk output is decision support, not a diagnosis.</strong>
+  Clinical decisions must always involve a qualified healthcare professional.
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     LOGIN MODAL
+══════════════════════════════════════════════════════════ -->
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <form id="lf">
+    <h2 id="loginTitle">Sign in to the ward monitor</h2>
+    <label for="u">Username</label>
+    <input id="u" autocomplete="username" required>
+    <label for="pw">Password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="run" style="width:100%;margin-top:14px" type="submit">Sign in</button>
+    <div class="err" id="lerr" role="alert" aria-live="assertive"></div>
+  </form>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     PATIENT PORTAL
+══════════════════════════════════════════════════════════ -->
+<main id="patPortal" aria-label="Patient portal">
+<div class="container">
+
+  <!-- Summary banner -->
+  <div class="panel top">
+    <div>
+      <h2 id="pt-name">Loading…</h2>
+      <p id="pt-meta"></p>
+    </div>
+    <span class="trend stable" id="pt-trend"></span>
+  </div>
+
+  <!-- Live vitals -->
+  <div class="panel">
+    <h2>Live vitals</h2>
+    <div class="vitals" id="pt-vitals">
+      <p class="empty">Waiting for readings. Start the simulator.</p>
+    </div>
+  </div>
+
+  <!-- Risk chart + Alerts -->
+  <div class="cols">
+    <div class="panel">
+      <h2>Heart-disease likelihood over time</h2>
+      <div class="chartbox"><canvas id="pt-chart" aria-label="Risk trend chart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2>Alerts</h2>
+      <ul class="alerts" id="pt-alerts" aria-live="polite">
+        <li class="empty" style="background:none">No alerts yet.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Explanation -->
+  <div class="panel" id="pt-explainPanel">
+    <h2>Why this likelihood?</h2>
+    <p class="empty" style="margin-top:0" id="pt-exnote">
+      Each bar shows how much a factor pushed this risk estimate up (red) or down (green),
+      compared with a typical patient in the training data.
+    </p>
+    <div id="pt-explain"></div>
+  </div>
+
+  <!-- Reports -->
+  <div class="panel">
+    <h2>My Reports</h2>
+    <form id="pt-upload-form" enctype="multipart/form-data">
+      <div class="form-row">
+        <label for="pt-rtype">Report type</label>
+        <select id="pt-rtype" required>
+          <option value="">Select…</option>
+          <option value="lab">Lab result</option>
+          <option value="imaging">Imaging</option>
+          <option value="prescription">Prescription</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label for="pt-file">File <small>(PDF, PNG, JPG · max 5 MB)</small></label>
+        <input type="file" id="pt-file" accept=".pdf,.png,.jpg,.jpeg" required>
+      </div>
+      <button class="run" type="submit" id="pt-upload-btn">Upload report</button>
+      <div class="upload-msg" id="pt-upload-msg" role="alert" aria-live="polite"></div>
+    </form>
+    <div id="pt-report-list" style="margin-top:14px"></div>
+  </div>
+
+</div>
+</main><!-- /patPortal -->
+
+<!-- ══════════════════════════════════════════════════════════
+     DOCTOR PORTAL
+══════════════════════════════════════════════════════════ -->
+<div id="drPortal" aria-label="Doctor portal">
+<div class="dr-layout">
+
+  <!-- Sidebar: assigned patient list -->
+  <nav class="beds" id="beds" aria-label="Assigned patients"></nav>
+
+  <!-- Detail panel -->
   <section id="detail">
+
     <div class="panel top">
-      <div><h2 id="pname">No patient selected</h2><p id="pmeta"></p></div>
+      <div>
+        <h2 id="pname">No patient selected</h2>
+        <p id="pmeta"></p>
+      </div>
       <span class="trend stable" id="ptrend"></span>
     </div>
-    <div class="panel"><h2>Live vitals</h2><div class="vitals" id="vitals"><p class="empty">Waiting for readings. Start the simulator: python simulator\simulator.py</p></div></div>
-    <div class="cols">
-      <div class="panel"><h2>Heart-disease likelihood over time</h2><div class="chartbox"><canvas id="chart"></canvas></div></div>
-      <div class="panel"><h2>Alerts</h2><ul class="alerts" id="alerts"><li class="empty" style="background:none">No alerts yet.</li></ul></div>
+
+    <div class="panel">
+      <h2>Live vitals</h2>
+      <div class="vitals" id="vitals">
+        <p class="empty">Waiting for readings. Start the simulator: python simulator\simulator.py</p>
+      </div>
     </div>
+
+    <div class="cols">
+      <div class="panel">
+        <h2>Heart-disease likelihood over time</h2>
+        <div class="chartbox"><canvas id="chart" aria-label="Risk trend chart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Alerts</h2>
+        <ul class="alerts" id="alerts" aria-live="polite">
+          <li class="empty" style="background:none">No alerts yet.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Explanation -->
     <div class="panel" id="explainPanel">
       <h2>Why this likelihood?</h2>
-      <p class="empty" style="margin-top:0" id="exnote">Each bar shows how much a factor pushed this patient's likelihood up (red) or down (green), compared with a typical patient.</p>
+      <p class="empty" style="margin-top:0" id="exnote">
+        Each bar shows how much a factor pushed this patient's likelihood up (red) or down (green),
+        compared with a typical patient.
+      </p>
       <div id="explain"></div>
     </div>
+
+    <!-- What-if (doctors only) -->
     <div class="panel" id="whatifPanel">
-      <h2>What if we change this patient’s numbers?</h2>
-      <p class="empty" style="margin-top:0">Move a slider to add or subtract from the latest reading, then run the scenario on the twin.</p>
+      <h2>What if we change this patient's numbers?</h2>
+      <p class="empty" style="margin-top:0">
+        Move a slider to add or subtract from the latest reading, then run the scenario on the twin.
+      </p>
       <div id="sliders"></div>
       <button class="run" id="run">Run scenario</button>
       <div id="res" aria-live="polite"></div>
     </div>
+
+    <!-- Reports for selected patient -->
+    <div class="panel" id="dr-reports-panel">
+      <h2>Patient Reports</h2>
+      <form id="dr-upload-form" enctype="multipart/form-data">
+        <div class="form-row">
+          <label for="dr-rtype">Report type</label>
+          <select id="dr-rtype" required>
+            <option value="">Select…</option>
+            <option value="lab">Lab result</option>
+            <option value="imaging">Imaging</option>
+            <option value="prescription">Prescription</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label for="dr-file">File <small>(PDF, PNG, JPG · max 5 MB)</small></label>
+          <input type="file" id="dr-file" accept=".pdf,.png,.jpg,.jpeg" required>
+        </div>
+        <button class="run" type="submit" id="dr-upload-btn">Upload report</button>
+        <div class="upload-msg" id="dr-upload-msg" role="alert" aria-live="polite"></div>
+      </form>
+      <div id="dr-report-list" style="margin-top:14px"></div>
+    </div>
+
   </section>
-</main>
+</div>
+</div><!-- /drPortal -->
+
+<!-- ══════════════════════════════════════════════════════════
+     ADMIN PORTAL
+══════════════════════════════════════════════════════════ -->
+<main id="adPortal" aria-label="Admin portal">
+<div class="container">
+<div class="admin-grid">
+
+  <!-- Users management -->
+  <div class="panel">
+    <h2>User Management</h2>
+    <div style="text-align:right;margin-bottom:8px">
+      <button class="btn-sm" onclick="loadUsers()" aria-label="Refresh user list">↻ Refresh</button>
+    </div>
+    <div id="users-table-wrap" style="overflow-x:auto">
+      <table class="dt" aria-label="Users">
+        <thead><tr><th scope="col">Username</th><th scope="col">Role</th><th scope="col">Patient ID</th></tr></thead>
+        <tbody id="users-tbody"></tbody>
+      </table>
+    </div>
+
+    <details style="margin-top:16px">
+      <summary style="cursor:pointer;font-weight:700;padding:6px 0">+ Create new user</summary>
+      <form id="create-user-form" style="margin-top:12px">
+        <div class="form-row">
+          <label for="new-username">Username</label>
+          <input type="text" id="new-username" autocomplete="off" required>
+        </div>
+        <div class="form-row">
+          <label for="new-password">Password</label>
+          <input type="password" id="new-password" autocomplete="new-password" required>
+        </div>
+        <div class="form-row">
+          <label for="new-role">Role</label>
+          <select id="new-role" required onchange="togglePidField()">
+            <option value="">Select…</option>
+            <option value="doctor">Doctor</option>
+            <option value="patient">Patient</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="form-row" id="pid-row" style="display:none">
+          <label for="new-pid">Patient ID (e.g. P005)</label>
+          <input type="text" id="new-pid" autocomplete="off">
+        </div>
+        <button class="run" type="submit">Create user</button>
+        <div class="form-msg" id="create-msg" role="alert" aria-live="polite"></div>
+      </form>
+    </details>
+  </div>
+
+  <!-- Doctor-patient assignment -->
+  <div class="panel">
+    <h2>Assign Doctor to Patient</h2>
+    <form id="assign-form">
+      <div class="form-row">
+        <label for="assign-doctor">Doctor username</label>
+        <input type="text" id="assign-doctor" placeholder="e.g. drsingh" autocomplete="off" required>
+      </div>
+      <div class="form-row">
+        <label for="assign-pid">Patient ID</label>
+        <input type="text" id="assign-pid" placeholder="e.g. P001" autocomplete="off" required>
+      </div>
+      <button class="run" type="submit">Assign</button>
+      <div class="form-msg" id="assign-msg" role="alert" aria-live="polite"></div>
+    </form>
+  </div>
+
+  <!-- Audit log -->
+  <div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      <h2 style="margin:0">Audit Log</h2>
+      <div style="display:flex;gap:8px;align-items:center">
+        <label for="audit-limit" style="font-size:14px">Show</label>
+        <select id="audit-limit" style="padding:4px 8px;border:1px solid var(--line);border-radius:4px;font:inherit">
+          <option value="50">50</option>
+          <option value="100" selected>100</option>
+          <option value="250">250</option>
+        </select>
+        <button class="btn-sm" onclick="loadAudit()" aria-label="Refresh audit log">↻ Refresh</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+      <table class="dt" aria-label="Audit log">
+        <thead><tr>
+          <th scope="col">Time</th><th scope="col">User</th><th scope="col">Role</th>
+          <th scope="col">Action</th><th scope="col">Entity</th><th scope="col">ID</th><th scope="col">IP</th>
+        </tr></thead>
+        <tbody id="audit-tbody"></tbody>
+      </table>
+    </div>
+    <p id="audit-empty" class="empty" style="display:none">No audit entries yet.</p>
+  </div>
+
+</div><!-- /admin-grid -->
+</div>
+</main><!-- /adPortal -->
+
 <script>
-const API="/api";
-const V=[["hr","Heart rate","bpm",50,120],["spo2","Oxygen (SpO₂)","%",92,101],["sys_bp","Systolic BP","mmHg",90,160],["dia_bp","Diastolic BP","mmHg",55,100],["temp","Temperature","°C",35.5,38.5],["glucose","Glucose","mg/dL",65,250]];
-const S=[["glucose","Glucose",-100,100,5],["sys_bp","Systolic BP",-60,60,5],["chol","Cholesterol",-100,100,10]];
-const $=s=>document.querySelector(s);
-const tone=r=>r>=.6?"crit":r>=.3?"warn":"ok";
-let sel=null,chart=null;
-let token=sessionStorage.getItem("tok"),user=JSON.parse(sessionStorage.getItem("usr")||"null");
-function logout(){sessionStorage.clear();token=user=null;sel=null;showLogin()}
-function showLogin(){$("#login").style.display=token?"none":"flex";$("#who").innerHTML=user?`${user.username} (${user.role}) <button id="lo">Sign out</button>`:"";
-  if(user){$("#lo").onclick=logout;$("#whatifPanel").style.display=user.role==="patient"?"none":""}}
-async function j(u,o={}){o.headers={...(o.headers||{}),Authorization:"Bearer "+token};const r=await fetch(API+u,o);
-  if(r.status===401){logout();throw new Error("401")}if(!r.ok)throw new Error(r.status);return r.json()}
-$("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";
-  try{const r=await fetch(API+"/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:$("#u").value,password:$("#pw").value})});
-    const d=await r.json();if(!r.ok){$("#lerr").textContent=d.error||"Sign-in failed";return}
-    token=d.token;user=d.user;sessionStorage.setItem("tok",token);sessionStorage.setItem("usr",JSON.stringify(user));$("#pw").value="";showLogin();tick()}
-  catch(err){$("#lerr").textContent="Backend not reachable. Is app.py running?"}};
-function status(on){const s=$("#status");s.className=on?"on":"off";s.querySelector("span").textContent=on?"Live · updates every 2 s":"Backend not reachable (is app.py running?)"}
-function select(id){sel=id;$("#res").textContent="";document.querySelectorAll("#sliders input").forEach(i=>{i.value=0;i.oninput()});tick()}
-function renderBeds(ps){
-  $("#beds").innerHTML=ps.map(p=>{const r=p.latest?p.latest.risk:null,t=r==null?"ok":tone(r);
-    return `<button class="bed ${t}" aria-pressed="${p.id===sel}" data-id="${p.id}"><div class="row"><b>${p.name}</b><span class="pct">${r==null?"–":Math.round(r*100)+"%"}</span></div><small>${p.id} · ${p.age} yrs · risk ${p.risk_trend}</small><div class="bar"><span style="width:${r==null?0:r*100}%"></span></div></button>`}).join("");
-  document.querySelectorAll(".bed").forEach(b=>b.onclick=()=>select(b.dataset.id));
+/* ═══════════════════════════════════════════════════════════════
+   Constants & state
+═══════════════════════════════════════════════════════════════ */
+const API = "/api";
+const VITALS_CFG = [
+  ["hr","Heart rate","bpm",50,120],["spo2","Oxygen (SpO\u2082)","%",92,101],
+  ["sys_bp","Systolic BP","mmHg",90,160],["dia_bp","Diastolic BP","mmHg",55,100],
+  ["temp","Temperature","\u00b0C",35.5,38.5],["glucose","Glucose","mg/dL",65,250]
+];
+const SLIDERS_CFG = [
+  ["glucose","Glucose",-100,100,5],
+  ["sys_bp","Systolic BP",-60,60,5],
+  ["chol","Cholesterol",-100,100,10]
+];
+const FN = {age:"Age",sex:"Sex",cp:"Chest pain type",trestbps:"Resting BP",chol:"Cholesterol",
+  fbs:"Blood sugar \u2265120",restecg:"Resting ECG",thalach:"Max heart rate",
+  exang:"Exercise angina",oldpeak:"ST depression",slope:"ST slope",
+  ca:"Blocked vessels",thal:"Thalassemia result"};
+
+let token = sessionStorage.getItem("tok");
+let user  = JSON.parse(sessionStorage.getItem("usr") || "null");
+let sel   = null;         // selected patient id (doctor portal)
+let drChart = null;       // doctor Chart.js instance
+let ptChart = null;       // patient Chart.js instance
+
+/* ═══════════════════════════════════════════════════════════════
+   Auth helpers
+═══════════════════════════════════════════════════════════════ */
+function logout() {
+  sessionStorage.clear();
+  token = user = sel = null;
+  drChart = ptChart = null;
+  showLogin();
 }
-function renderDetail(t,h){
-  const p=t.patient,l=t.latest;
-  $("#pname").textContent=p.name;
-  $("#pmeta").textContent=`${p.id} · ${p.age} years · ${p.sex?"male":"female"} · BMI ${p.bmi}`;
-  const tr=$("#ptrend");tr.textContent="Risk "+t.risk_trend;tr.className="trend "+(t.risk_trend==="rising"?"rising":t.risk_trend==="stable"?"stable":"");
-  if(l){$("#vitals").innerHTML=V.map(([k,n,u,lo,hi])=>{const v=l[k],bad=v<lo||v>hi;
-    return `<div class="v ${bad?"bad":""}"><small>${n}</small><strong>${v.toFixed(k==="temp"?1:0)}</strong><span>${u}</span></div>`}).join("")}
-  const labels=h.map(x=>new Date(x.ts*1000).toLocaleTimeString()),data=h.map(x=>+(x.risk*100).toFixed(1));
-  if(!chart){chart=new Chart($("#chart"),{type:"line",data:{labels,datasets:[{data,borderColor:"#2f5d8a",backgroundColor:"rgba(47,93,138,.12)",fill:true,tension:.3,pointRadius:0}]},
-    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:0,max:100,title:{display:true,text:"Likelihood %"}},x:{ticks:{maxTicksLimit:5}}}}})}
-  else{chart.data.labels=labels;chart.data.datasets[0].data=data;chart.update()}
-  $("#alerts").innerHTML=t.alerts.length?t.alerts.map(a=>`<li class="${a.level}"><span>${a.msg}</span><small>${new Date(a.ts*1000).toLocaleTimeString()} · ${a.source}</small></li>`).join(""):'<li class="empty" style="background:none">No alerts yet.</li>';
+
+function showLogin() {
+  document.getElementById("login").style.display = token ? "none" : "flex";
+  document.getElementById("disclaimer").style.display = token ? "" : "none";
+  const whoEl = document.getElementById("who");
+  if (user) {
+    whoEl.innerHTML = `${user.username} <span style="opacity:.6">(${user.role})</span>
+      <button id="lo" aria-label="Sign out">Sign out</button>`;
+    document.getElementById("lo").onclick = logout;
+  } else {
+    whoEl.innerHTML = "";
+  }
+  // Show correct portal
+  document.getElementById("patPortal").style.display = "none";
+  document.getElementById("drPortal").style.display  = "none";
+  document.getElementById("adPortal").style.display  = "none";
+  if (user) {
+    if (user.role === "patient") document.getElementById("patPortal").style.display = "";
+    if (user.role === "doctor")  document.getElementById("drPortal").style.display  = "";
+    if (user.role === "admin")   document.getElementById("adPortal").style.display  = "";
+  }
 }
-const FN={age:"Age",sex:"Sex",cp:"Chest pain type",trestbps:"Resting BP",chol:"Cholesterol",fbs:"Blood sugar ≥120",restecg:"Resting ECG",thalach:"Max heart rate",exang:"Exercise angina",oldpeak:"ST depression",slope:"ST slope",ca:"Blocked vessels",thal:"Thalassemia result"};
-async function loadExplain(){
-  try{const e=await j(`/patients/${sel}/explain`),m=Math.max(...e.contributions.map(c=>Math.abs(c.shap)),.01);
-    $("#exnote").textContent=`Typical patient: ${Math.round(e.baseline_risk*100)}% → this patient: ${Math.round(e.risk*100)}%. Top 8 factors:`;
-    $("#explain").innerHTML=e.contributions.slice(0,8).map(c=>{const w=Math.abs(c.shap)/m*50,up=c.shap>=0,v=Number.isInteger(c.value)?c.value:c.value.toFixed(1);
-      return `<div class="ex ${up?"up":"down"}"><span>${FN[c.feature]||c.feature} = ${v}</span><div class="track"><i style="width:${w}%;${up?"left:50%":"right:50%"}"></i></div><output>${up?"+":""}${(c.shap*100).toFixed(1)}</output></div>`}).join("")}
-  catch(e){$("#explain").innerHTML=""}
+
+/* ═══════════════════════════════════════════════════════════════
+   Authenticated fetch helper
+═══════════════════════════════════════════════════════════════ */
+async function j(url, opts = {}) {
+  opts.headers = { ...(opts.headers || {}), Authorization: "Bearer " + token };
+  const r = await fetch(API + url, opts);
+  if (r.status === 401) { logout(); throw new Error("401"); }
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
 }
-async function tick(){
-  if(!token)return;
-  try{
-    const ps=await j("/patients");status(true);
-    if(!sel&&ps.length)sel=ps[0].id;
-    renderBeds(ps);
-    if(sel){const [t,h]=await Promise.all([j(`/patients/${sel}/twin`),j(`/patients/${sel}/history?n=60`)]);renderDetail(t,h);loadExplain()}
-  }catch(e){status(false)}
-}
-$("#sliders").innerHTML=S.map(([k,n,lo,hi,st])=>`<div class="sl"><label for="s_${k}">${n}</label><input type="range" id="s_${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="0"><output>0</output></div>`).join("");
-document.querySelectorAll("#sliders input").forEach(i=>{i.oninput=()=>{const v=+i.value;i.nextElementSibling.textContent=(v>0?"+":"")+v}});
-$("#run").onclick=async()=>{
-  if(!sel)return;
-  const ch={};document.querySelectorAll("#sliders input").forEach(i=>{if(+i.value)ch[i.dataset.k]=+i.value});
-  try{const r=await j(`/patients/${sel}/whatif`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ch)});
-    const a=Math.round(r.baseline_risk*100),b=Math.round(r.scenario_risk*100),d=b-a;
-    $("#res").innerHTML=`Risk <span class="big">${a}% → ${b}%</span> (${d>0?"+":""}${d} points)`}
-  catch(e){$("#res").textContent="No readings for this patient yet. Wait for the simulator to send data."}
+
+/* ═══════════════════════════════════════════════════════════════
+   Login form
+═══════════════════════════════════════════════════════════════ */
+document.getElementById("lf").onsubmit = async e => {
+  e.preventDefault();
+  document.getElementById("lerr").textContent = "";
+  try {
+    const r = await fetch(API + "/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: document.getElementById("u").value,
+                             password: document.getElementById("pw").value })
+    });
+    const d = await r.json();
+    if (!r.ok) { document.getElementById("lerr").textContent = d.error || "Sign-in failed"; return; }
+    token = d.token; user = d.user;
+    sessionStorage.setItem("tok", token);
+    sessionStorage.setItem("usr", JSON.stringify(user));
+    document.getElementById("pw").value = "";
+    showLogin();
+    if (user.role === "admin") loadAdminPortal();
+    else tick();
+  } catch (err) {
+    document.getElementById("lerr").textContent = "Backend not reachable. Is app.py running?";
+  }
 };
-showLogin();tick();setInterval(tick,2000);
+
+/* ═══════════════════════════════════════════════════════════════
+   Live status indicator
+═══════════════════════════════════════════════════════════════ */
+function status(on) {
+  const s = document.getElementById("status");
+  s.className = on ? "on" : "off";
+  s.querySelector("span").textContent = on ? "Live · updates every 2 s" : "Offline";
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Shared: download report (fetch with auth then blob URL)
+═══════════════════════════════════════════════════════════════ */
+async function downloadReport(id, originalName) {
+  try {
+    const r = await fetch(`${API}/reports/${id}`, {
+      headers: { Authorization: "Bearer " + token }
+    });
+    if (!r.ok) { alert("Download failed (" + r.status + ")"); return; }
+    const blob = await r.blob();
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url; a.download = originalName || "report";
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a); URL.revokeObjectURL(url);
+  } catch (err) { alert("Download error: " + err.message); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Shared: render reports list
+═══════════════════════════════════════════════════════════════ */
+function renderReports(rows, containerId) {
+  const el = document.getElementById(containerId);
+  if (!rows.length) { el.innerHTML = '<p class="empty">No reports yet.</p>'; return; }
+  el.innerHTML = rows.map(r =>
+    `<div class="report-item">
+       <span class="rname" title="${esc(r.original_name)}">${esc(r.original_name)}</span>
+       <span class="rtype-badge">${esc(r.report_type)}</span>
+       <small style="color:var(--mute)">${new Date(r.ts * 1000).toLocaleDateString()}</small>
+       <button class="btn-sm ok" onclick="downloadReport('${esc(r.id)}','${esc(r.original_name)}')"
+         aria-label="Download ${esc(r.original_name)}">↓ Download</button>
+     </div>`
+  ).join("");
+}
+
+async function loadReports(pid, containerId) {
+  try {
+    const rows = await j(`/reports?pid=${encodeURIComponent(pid)}`);
+    renderReports(rows, containerId);
+  } catch { document.getElementById(containerId).innerHTML = '<p class="empty">Could not load reports.</p>'; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Shared: upload report
+═══════════════════════════════════════════════════════════════ */
+async function submitUpload(pid, fileInputId, rtypeInputId, msgId, btnId) {
+  const file  = document.getElementById(fileInputId).files[0];
+  const rtype = document.getElementById(rtypeInputId).value;
+  const msgEl = document.getElementById(msgId);
+  const btnEl = document.getElementById(btnId);
+  msgEl.textContent = ""; msgEl.className = "upload-msg";
+  if (!file || !rtype) { msgEl.textContent = "Select a file and report type."; msgEl.className = "upload-msg err"; return; }
+  btnEl.disabled = true; btnEl.textContent = "Uploading…";
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("report_type", rtype);
+  fd.append("pid", pid);
+  try {
+    const r = await fetch(`${API}/reports/upload`, {
+      method: "POST", headers: { Authorization: "Bearer " + token }, body: fd
+    });
+    const d = await r.json();
+    if (!r.ok) { msgEl.textContent = d.error || "Upload failed"; msgEl.className = "upload-msg err"; }
+    else {
+      msgEl.textContent = "✓ Report uploaded successfully."; msgEl.className = "upload-msg ok";
+      document.getElementById(fileInputId).value = "";
+      document.getElementById(rtypeInputId).value = "";
+      // Refresh the right report list
+      const listId = fileInputId.startsWith("pt") ? "pt-report-list" : "dr-report-list";
+      loadReports(pid, listId);
+    }
+  } catch (err) { msgEl.textContent = "Upload error: " + err.message; msgEl.className = "upload-msg err"; }
+  finally { btnEl.disabled = false; btnEl.textContent = "Upload report"; }
+}
+
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+/* ═══════════════════════════════════════════════════════════════
+   PATIENT PORTAL — render
+═══════════════════════════════════════════════════════════════ */
+function renderPatientTwin(t, h) {
+  const p = t.patient, l = t.latest;
+  document.getElementById("pt-name").textContent = p.name;
+  document.getElementById("pt-meta").textContent =
+    `${p.id} · ${p.age} years · ${p.sex ? "male" : "female"} · BMI ${p.bmi}`;
+  const tr = document.getElementById("pt-trend");
+  tr.textContent = "Risk " + t.risk_trend;
+  tr.className = "trend " + (t.risk_trend === "rising" ? "rising" : t.risk_trend === "stable" ? "stable" : "");
+  if (l) {
+    document.getElementById("pt-vitals").innerHTML = VITALS_CFG.map(([k, n, u, lo, hi]) => {
+      const v = l[k], bad = v < lo || v > hi;
+      return `<div class="v ${bad?"bad":""}"><small>${n}</small><strong>${v.toFixed(k==="temp"?1:0)}</strong><span>${u}</span></div>`;
+    }).join("");
+  }
+  const labels = h.map(x => new Date(x.ts*1000).toLocaleTimeString());
+  const data   = h.map(x => +(x.risk*100).toFixed(1));
+  if (!ptChart) {
+    ptChart = new Chart(document.getElementById("pt-chart"), {
+      type:"line", data:{labels, datasets:[{data, borderColor:"#2f5d8a",
+        backgroundColor:"rgba(47,93,138,.12)", fill:true, tension:.3, pointRadius:0}]},
+      options:{animation:false, maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:100,title:{display:true,text:"Likelihood %"}},
+                x:{ticks:{maxTicksLimit:5}}}}
+    });
+  } else {
+    ptChart.data.labels = labels; ptChart.data.datasets[0].data = data; ptChart.update();
+  }
+  const alertsEl = document.getElementById("pt-alerts");
+  alertsEl.innerHTML = t.alerts.length
+    ? t.alerts.map(a =>
+        `<li class="${a.level}"><span>${esc(a.msg)}</span>
+         <small>${new Date(a.ts*1000).toLocaleTimeString()} · ${esc(a.source)}</small></li>`
+      ).join("")
+    : '<li class="empty" style="background:none">No alerts yet.</li>';
+}
+
+async function loadPatientExplain() {
+  try {
+    const e = await j(`/patients/${user.pid}/explain`);
+    const m = Math.max(...e.contributions.map(c => Math.abs(c.shap)), .01);
+    document.getElementById("pt-exnote").textContent =
+      `Typical patient: ${Math.round(e.baseline_risk*100)}% → you: ${Math.round(e.risk*100)}%. Top 8 factors:`;
+    document.getElementById("pt-explain").innerHTML = e.contributions.slice(0,8).map(c => {
+      const w  = Math.abs(c.shap)/m*50, up = c.shap >= 0;
+      const v  = Number.isInteger(c.value) ? c.value : c.value.toFixed(1);
+      return `<div class="ex ${up?"up":"down"}">
+        <span>${esc(FN[c.feature]||c.feature)} = ${v}</span>
+        <div class="track"><i style="width:${w}%;${up?"left:50%":"right:50%"}"></i></div>
+        <output>${up?"+":" "}${(c.shap*100).toFixed(1)}</output>
+      </div>`;
+    }).join("");
+  } catch { document.getElementById("pt-explain").innerHTML = ""; }
+}
+
+/* Patient upload form handler */
+document.getElementById("pt-upload-form").onsubmit = e => {
+  e.preventDefault();
+  submitUpload(user.pid, "pt-file", "pt-rtype", "pt-upload-msg", "pt-upload-btn");
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   DOCTOR PORTAL — render (largely preserved from original)
+═══════════════════════════════════════════════════════════════ */
+const tone = r => r >= .6 ? "crit" : r >= .3 ? "warn" : "ok";
+
+function renderBeds(ps) {
+  document.getElementById("beds").innerHTML = ps.map(p => {
+    const r = p.latest ? p.latest.risk : null, t = r == null ? "ok" : tone(r);
+    return `<button class="bed ${t}" aria-pressed="${p.id===sel}" data-id="${p.id}">
+      <div class="row"><b>${esc(p.name)}</b><span class="pct">${r==null?"–":Math.round(r*100)+"%"}</span></div>
+      <small>${esc(p.id)} · ${p.age} yrs · risk ${p.risk_trend}</small>
+      <div class="bar"><span style="width:${r==null?0:r*100}%"></span></div>
+    </button>`;
+  }).join("");
+  document.querySelectorAll(".bed").forEach(b => b.onclick = () => select(b.dataset.id));
+}
+
+function select(id) {
+  sel = id;
+  document.getElementById("res").textContent = "";
+  document.querySelectorAll("#sliders input").forEach(i => { i.value = 0; i.oninput(); });
+  document.getElementById("dr-upload-msg").textContent = "";
+  tick();
+}
+
+function renderDetail(t, h) {
+  const p = t.patient, l = t.latest;
+  document.getElementById("pname").textContent = p.name;
+  document.getElementById("pmeta").textContent = `${p.id} · ${p.age} years · ${p.sex?"male":"female"} · BMI ${p.bmi}`;
+  const tr = document.getElementById("ptrend");
+  tr.textContent = "Risk " + t.risk_trend;
+  tr.className = "trend " + (t.risk_trend==="rising"?"rising":t.risk_trend==="stable"?"stable":"");
+  if (l) {
+    document.getElementById("vitals").innerHTML = VITALS_CFG.map(([k,n,u,lo,hi]) => {
+      const v=l[k],bad=v<lo||v>hi;
+      return `<div class="v ${bad?"bad":""}"><small>${n}</small><strong>${v.toFixed(k==="temp"?1:0)}</strong><span>${u}</span></div>`;
+    }).join("");
+  }
+  const labels = h.map(x=>new Date(x.ts*1000).toLocaleTimeString());
+  const data   = h.map(x=>+(x.risk*100).toFixed(1));
+  if (!drChart) {
+    drChart = new Chart(document.getElementById("chart"), {
+      type:"line", data:{labels,datasets:[{data,borderColor:"#2f5d8a",backgroundColor:"rgba(47,93,138,.12)",fill:true,tension:.3,pointRadius:0}]},
+      options:{animation:false,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{y:{min:0,max:100,title:{display:true,text:"Likelihood %"}},x:{ticks:{maxTicksLimit:5}}}}
+    });
+  } else { drChart.data.labels=labels; drChart.data.datasets[0].data=data; drChart.update(); }
+  document.getElementById("alerts").innerHTML = t.alerts.length
+    ? t.alerts.map(a=>`<li class="${a.level}"><span>${esc(a.msg)}</span><small>${new Date(a.ts*1000).toLocaleTimeString()} · ${esc(a.source)}</small></li>`).join("")
+    : '<li class="empty" style="background:none">No alerts yet.</li>';
+}
+
+async function loadExplain() {
+  try {
+    const e = await j(`/patients/${sel}/explain`);
+    const m = Math.max(...e.contributions.map(c=>Math.abs(c.shap)),.01);
+    document.getElementById("exnote").textContent = `Typical patient: ${Math.round(e.baseline_risk*100)}% → this patient: ${Math.round(e.risk*100)}%. Top 8 factors:`;
+    document.getElementById("explain").innerHTML = e.contributions.slice(0,8).map(c=>{
+      const w=Math.abs(c.shap)/m*50,up=c.shap>=0,v=Number.isInteger(c.value)?c.value:c.value.toFixed(1);
+      return `<div class="ex ${up?"up":"down"}"><span>${esc(FN[c.feature]||c.feature)} = ${v}</span><div class="track"><i style="width:${w}%;${up?"left:50%":"right:50%"}"></i></div><output>${up?"+":" "}${(c.shap*100).toFixed(1)}</output></div>`;
+    }).join("");
+  } catch { document.getElementById("explain").innerHTML=""; }
+}
+
+/* What-if sliders */
+document.getElementById("sliders").innerHTML = SLIDERS_CFG.map(([k,n,lo,hi,st])=>
+  `<div class="sl"><label for="s_${k}">${n}</label>
+   <input type="range" id="s_${k}" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="0">
+   <output>0</output></div>`
+).join("");
+document.querySelectorAll("#sliders input").forEach(i => {
+  i.oninput = () => { const v=+i.value; i.nextElementSibling.textContent=(v>0?"+":"")+v; };
+});
+
+document.getElementById("run").onclick = async () => {
+  if (!sel) return;
+  const ch = {};
+  document.querySelectorAll("#sliders input").forEach(i => { if(+i.value) ch[i.dataset.k]=+i.value; });
+  try {
+    const r = await j(`/patients/${sel}/whatif`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(ch)});
+    const a=Math.round(r.baseline_risk*100),b=Math.round(r.scenario_risk*100),d=b-a;
+    document.getElementById("res").innerHTML = `Risk <span class="big">${a}% → ${b}%</span> (${d>0?"+":""}${d} points)`;
+  } catch { document.getElementById("res").textContent="No readings yet. Wait for the simulator."; }
+};
+
+/* Doctor report upload */
+document.getElementById("dr-upload-form").onsubmit = e => {
+  e.preventDefault();
+  if (!sel) return;
+  submitUpload(sel, "dr-file", "dr-rtype", "dr-upload-msg", "dr-upload-btn");
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   ADMIN PORTAL
+═══════════════════════════════════════════════════════════════ */
+function loadAdminPortal() {
+  loadUsers();
+  loadAudit();
+}
+
+async function loadUsers() {
+  try {
+    const users = await j("/admin/users");
+    const tbody = document.getElementById("users-tbody");
+    tbody.innerHTML = users.map(u =>
+      `<tr>
+         <td>${esc(u.username)}</td>
+         <td><span class="badge ${u.role}">${esc(u.role)}</span></td>
+         <td>${u.pid ? esc(u.pid) : '<span style="color:var(--mute)">—</span>'}</td>
+       </tr>`
+    ).join("") || '<tr><td colspan="3" style="color:var(--mute)">No users.</td></tr>';
+  } catch { document.getElementById("users-tbody").innerHTML = '<tr><td colspan="3" style="color:var(--crit)">Load failed.</td></tr>'; }
+}
+
+function togglePidField() {
+  const role = document.getElementById("new-role").value;
+  document.getElementById("pid-row").style.display = role === "patient" ? "" : "none";
+  document.getElementById("new-pid").required = role === "patient";
+}
+
+document.getElementById("create-user-form").onsubmit = async e => {
+  e.preventDefault();
+  const msgEl = document.getElementById("create-msg");
+  msgEl.textContent = ""; msgEl.className = "form-msg";
+  const body = {
+    username: document.getElementById("new-username").value.trim(),
+    password: document.getElementById("new-password").value,
+    role:     document.getElementById("new-role").value,
+    pid:      document.getElementById("new-pid").value.trim() || undefined
+  };
+  try {
+    const r = await j("/admin/users", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    msgEl.textContent = `✓ User "${esc(body.username)}" created.`; msgEl.className = "form-msg ok";
+    document.getElementById("create-user-form").reset();
+    document.getElementById("pid-row").style.display = "none";
+    loadUsers();
+  } catch (err) {
+    try { const d = await (await fetch(`${API}/admin/users`, {method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)})).json(); msgEl.textContent = d.error||"Create failed"; } catch { msgEl.textContent = "Create failed."; }
+    msgEl.className = "form-msg err";
+  }
+};
+
+document.getElementById("assign-form").onsubmit = async e => {
+  e.preventDefault();
+  const msgEl = document.getElementById("assign-msg");
+  msgEl.textContent = ""; msgEl.className = "form-msg";
+  const body = {
+    doctor_username: document.getElementById("assign-doctor").value.trim(),
+    pid:             document.getElementById("assign-pid").value.trim()
+  };
+  try {
+    await j("/admin/assign", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    msgEl.textContent = `✓ ${esc(body.doctor_username)} assigned to ${esc(body.pid)}.`;
+    msgEl.className = "form-msg ok";
+    document.getElementById("assign-form").reset();
+  } catch (err) {
+    msgEl.textContent = "Assignment failed. Check doctor username and patient ID.";
+    msgEl.className = "form-msg err";
+  }
+};
+
+async function loadAudit() {
+  const limit = document.getElementById("audit-limit").value;
+  try {
+    const rows = await j(`/admin/audit?limit=${limit}`);
+    const tbody = document.getElementById("audit-tbody");
+    document.getElementById("audit-empty").style.display = rows.length ? "none" : "";
+    tbody.innerHTML = rows.map(r =>
+      `<tr>
+         <td style="white-space:nowrap">${new Date(r.ts*1000).toLocaleString()}</td>
+         <td>${esc(r.username||"—")}</td>
+         <td><span class="badge ${r.role||""}">${esc(r.role||"—")}</span></td>
+         <td>${esc(r.action||"—")}</td>
+         <td>${esc(r.entity_type||"—")}</td>
+         <td style="font-size:12px;word-break:break-all">${esc(r.entity_id||"—")}</td>
+         <td>${esc(r.ip||"—")}</td>
+       </tr>`
+    ).join("");
+  } catch { document.getElementById("audit-tbody").innerHTML = '<tr><td colspan="7" style="color:var(--crit)">Load failed.</td></tr>'; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Tick / polling loop
+═══════════════════════════════════════════════════════════════ */
+async function tick() {
+  if (!token || !user) return;
+  if (user.role === "admin") return;   // admin portal loads on demand, not polled
+
+  try {
+    if (user.role === "patient") {
+      const pid = user.pid;
+      const [t, h] = await Promise.all([
+        j(`/patients/${pid}/twin`),
+        j(`/patients/${pid}/history?n=60`)
+      ]);
+      status(true);
+      renderPatientTwin(t, h);
+      loadPatientExplain();
+      loadReports(pid, "pt-report-list");
+    } else if (user.role === "doctor") {
+      const ps = await j("/patients");
+      status(true);
+      if (!sel && ps.length) sel = ps[0].id;
+      renderBeds(ps);
+      if (sel) {
+        const [t, h] = await Promise.all([
+          j(`/patients/${sel}/twin`),
+          j(`/patients/${sel}/history?n=60`)
+        ]);
+        renderDetail(t, h);
+        loadExplain();
+        loadReports(sel, "dr-report-list");
+      }
+    }
+  } catch { status(false); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Boot
+═══════════════════════════════════════════════════════════════ */
+showLogin();
+if (user && user.role === "admin") loadAdminPortal();
+else tick();
+setInterval(tick, 2000);
 </script>
 </body>
 </html>

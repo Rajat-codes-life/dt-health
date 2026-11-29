@@ -1,6 +1,6 @@
 """Fake IoT wearables. Run: python simulator/simulator.py  (backend must be running)"""
 import os, time, random, requests
-API = os.environ.get("API_URL", "https://dt-health.onrender.com") + "/api"
+API = os.environ.get("API_URL", "http://localhost:5000") + "/api"
 sess = requests.Session()
 sess.headers["X-Device-Key"] = os.environ.get("DEVICE_KEY", "dev-device-key")   # device credential
 # EHR fields below are real rows taken from the UCI heart dataset (static record), vitals are simulated live.
@@ -14,7 +14,7 @@ PATIENTS = [
     {"id": "P004", "name": "Kavita Singh", "age": 60, "sex": 0, "bmi": 27.0,
      "ehr": {"cp": 0, "chol": 258, "restecg": 0, "thalach": 157, "exang": 0, "oldpeak": 2.6, "slope": 1, "ca": 2, "thal": 3}},
 ]
-for p in PATIENTS: sess.post(f"{API}/patients", json=p, timeout=60)
+# Patients come from the backend seed (SEED_DEMO=1) or an admin; devices may only post vitals.
 state = {p["id"]: {"hr": 76, "spo2": 97, "sys_bp": 122, "dia_bp": 80, "temp": 36.8, "glucose": 105} for p in PATIENTS}
 episode = {}   # pid -> ticks left in a deterioration episode
 
